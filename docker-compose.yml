@@ -1,0 +1,110 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:15-alpine
+    container_name: bci-platform-db
+    environment:
+      POSTGRES_DB: bci_platform
+      POSTGRES_USER: bci_user
+      POSTGRES_PASSWORD: bci_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
+    networks:
+      - bci-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: bci-platform-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - bci-network
+
+  # InfluxDB for Time-Series Data
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: bci-platform-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      INFLUXDB_DB: bci_metrics
+      INFLUXDB_ADMIN_USER: admin
+      INFLUXDB_ADMIN_PASSWORD: bci_password
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    networks:
+      - bci-network
+
+  # Backend API Server
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: bci-platform-api
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://bci_user:bci_password@db:5432/bci_platform
+      REDIS_URL: redis://redis:6379
+      INFLUXDB_URL: http://influxdb:8086
+      JWT_SECRET: your_super_secret_jwt_key_change_in_production
+    depends_on:
+      - db
+      - redis
+      - influxdb
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - bci-network
+    restart: unless-stopped
+
+  # Frontend React App
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: bci-platform-client
+    ports:
+      - "3000:80"
+    environment:
+      REACT_APP_API_URL: http://localhost:3001
+    depends_on:
+      - api
+    networks:
+      - bci-network
+    restart: unless-stopped
+
+  # Nginx Reverse Proxy (Optional)
+  nginx:
+    image: nginx:alpine
+    container_name: bci-platform-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+    depends_on:
+      - api
+      - client
+    networks:
+      - bci-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  influxdb_data:
+
+networks:
+  bci-network:
+    driver: bridge

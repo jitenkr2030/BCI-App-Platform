@@ -1,0 +1,9 @@
+{
+  "startup": true,
+  "authentication": true,
+  "device_registration": true,
+  "signal_processing": true,
+  "realtime_streaming": true,
+  "analytics": true,
+  "overall_status": "failed"
+}

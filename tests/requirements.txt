@@ -1,0 +1,5 @@
+# BCI Platform Test Dependencies
+numpy>=1.21.0
+websockets>=10.0
+aiohttp>=3.8.0
+asyncio
