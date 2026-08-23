@@ -248,6 +248,6 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 ---
 
-**Built with ❤️ by MiniMax Agent**
+**Built with ❤️ by Jitender Kumar**
 
 *Powering the next generation of brain-computer interface applications* 🧠✨
